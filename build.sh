@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="${VERSION:-0.2.0}"
+VERSION="${VERSION:-0.2.1}"
 BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 APP="build/FidgetPad.app"
 

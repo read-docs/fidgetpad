@@ -103,7 +103,7 @@ Push a version tag and GitHub Actions builds the universal app and publishes a
 release with the `.dmg` and `.zip` attached:
 
 ```sh
-git tag v0.2.0 && git push origin v0.2.0
+git tag v0.2.1 && git push origin v0.2.1
 ```
 
 ## How it works, and the private-API caveat
