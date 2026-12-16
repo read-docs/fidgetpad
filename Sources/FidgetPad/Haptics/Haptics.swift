@@ -10,6 +10,8 @@ enum HapticEvent: CaseIterable {
     case pop
     /// Heavy, low feel: hitting a wall, a big spin-up.
     case thud
+    /// A distinctly different notch: the right number on the safe dial, a magnet catching.
+    case detent
 }
 
 protocol Haptics: AnyObject {
@@ -39,7 +41,7 @@ final class SystemHaptics: Haptics {
         let pattern: NSHapticFeedbackManager.FeedbackPattern
         switch event {
         case .tick, .bump: pattern = .alignment
-        case .pop: pattern = .levelChange
+        case .pop, .detent: pattern = .levelChange
         case .thud: pattern = .generic
         }
         let fire = { self.performer.perform(pattern, performanceTime: .now) }

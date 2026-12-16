@@ -2,7 +2,11 @@ import AppKit
 
 /// The list of toys and which one is showing.
 final class ToyBox {
-    let toys: [Toy] = [FlywheelToy(), PopSheetToy(), GrainToy(), SliderToy(), SwitchesToy(), MarbleToy()]
+    let toys: [Toy] = [
+        FlywheelToy(), ClickerToy(), PopSheetToy(), CombinationDialToy(), RubberBandToy(),
+        GrainToy(), ZipperToy(), SliderToy(), SwitchesToy(), MagnetsToy(),
+        NewtonsCradleToy(), JoystickToy(), MarbleToy(), ZenRakeToy(),
+    ]
     let lab = HapticLabToy()
     private(set) var current: Toy
     var onChange: (() -> Void)?

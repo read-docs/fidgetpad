@@ -72,7 +72,7 @@ final class ToyCanvasView: NSView {
     func deliver(_ touches: [Touch]) {
         guard locked else { return }
         let fingers = touches.filter(\.isTouching).map {
-            Finger(id: $0.id, p: CGPoint(x: CGFloat($0.x) * ToySpace.width, y: CGFloat($0.y) * ToySpace.height))
+            Finger(id: $0.id, p: CGPoint(x: CGFloat($0.x) * ToySpace.width, y: CGFloat($0.y) * ToySpace.height), size: $0.size)
         }
         fingerDots = fingers.map(\.p)
         toy.fingers(fingers)

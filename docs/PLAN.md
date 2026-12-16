@@ -108,3 +108,13 @@ build from source.
   Toys are switched with the keyboard or the menu.
 - New toys: Slider, Switches, Marble. Pop sheet pops at a configurable force,
   by default a deep press.
+
+## Revision 3: eight more toys
+
+Clicker, Safe dial, Zipper, Rubber band, Magnets, Newton's cradle, Joystick and
+Zen rake. They come from classic fidget categories, filtered for what the trackpad
+can sense (finger positions, multi-touch, click force) and feel (short pulses
+while a finger is down). Plumbing added for them:
+- `Finger.size`
+- a `.detent` haptic event (waveform 2, "strong click") for "different" notches
+- a shared `CircleDrive` helper used by Flywheel and the Safe dial

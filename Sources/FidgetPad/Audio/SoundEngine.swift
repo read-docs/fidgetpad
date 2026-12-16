@@ -57,6 +57,7 @@ final class SoundEngine {
         case .bump: duration = 0.03
         case .pop: duration = 0.09
         case .thud: duration = 0.16
+        case .detent: duration = 0.05
         }
         let frames = AVAudioFrameCount(sr * duration)
         let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
@@ -85,6 +86,11 @@ final class SoundEngine {
             case .thud:
                 let f = 95 * detune + 60 * exp(-t * 30)
                 s = sin(2 * .pi * f * t) * exp(-t * 22) * 0.9
+            case .detent:
+                // Metallic double click: two close transients with a ringing partial.
+                let second = t > 0.012 ? exp(-(t - 0.012) * 500) : 0
+                s = (exp(-t * 500) + second) * noise * 0.5
+                    + sin(2 * .pi * 2100 * detune * t) * exp(-t * 90) * 0.25
             }
             // 2 ms fade-in to avoid a DC click.
             out[i] = Float(s * min(1, t / 0.002))

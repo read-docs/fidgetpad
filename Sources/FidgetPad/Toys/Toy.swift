@@ -4,6 +4,41 @@ import AppKit
 struct Finger {
     var id: Int32
     var p: CGPoint
+    /// Contact size (total capacitance). Roughly 0…2; 0 when driven by the cursor.
+    var size: Float = 0
+}
+
+/// Turns "circling a finger" into rotation: it tracks how much the finger's direction
+/// of travel turns, so any circle, anywhere and any size, drives it. Used by Flywheel
+/// and the Combination dial.
+struct CircleDrive {
+    private var trackID: Int32?
+    private var lastPoint: CGPoint?
+    private var lastDir: Double?
+
+    /// Returns the turn (radians, CCW positive) since the last call, 0 when the finger
+    /// hasn't moved enough, or nil when there isn't exactly one finger down.
+    mutating func update(_ fingers: [Finger]) -> Double? {
+        guard fingers.count == 1, let f = fingers.first else { reset(); return nil }
+        if trackID != f.id { trackID = f.id; lastPoint = nil; lastDir = nil }
+        guard let lp = lastPoint else { lastPoint = f.p; return 0 }
+        let dx = Double(f.p.x - lp.x), dy = Double(f.p.y - lp.y)
+        guard hypot(dx, dy) > 1.6 else { return 0 }      // wait for a real step; kills jitter
+        let dir = atan2(dy, dx)
+        defer { lastDir = dir; lastPoint = f.p }
+        guard let ld = lastDir else { return 0 }
+        let turn = CircleDrive.wrap(dir - ld)
+        return abs(turn) < 1.3 ? turn : 0                // a sharp reversal is not a circle
+    }
+
+    mutating func reset() { trackID = nil; lastPoint = nil; lastDir = nil }
+
+    static func wrap(_ a: Double) -> Double {
+        var a = a
+        while a > .pi { a -= 2 * .pi }
+        while a < -.pi { a += 2 * .pi }
+        return a
+    }
 }
 
 /// Every toy is laid out in a fixed virtual space with the trackpad's aspect ratio,

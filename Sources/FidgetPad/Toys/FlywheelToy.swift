@@ -17,30 +17,15 @@ final class FlywheelToy: Toy {
     private var lastNotch = 0
     private var kick: Double = 0
 
-    private var trackID: Int32?
-    private var lastPoint: CGPoint?
-    private var lastDir: Double?
+    private var drive = CircleDrive()
 
     private var now: Double { CACurrentMediaTime() }
 
     func fingers(_ fingers: [Finger]) {
         // One finger spins; two or more are probably a gesture, so let go.
-        guard fingers.count == 1, let f = fingers.first else {
-            trackID = nil; lastPoint = nil; lastDir = nil; grabbed = false
-            return
-        }
-        if trackID != f.id { trackID = f.id; lastPoint = nil; lastDir = nil }
+        guard let turn = drive.update(fingers) else { grabbed = false; return }
         grabbed = true
-        guard let lp = lastPoint else { lastPoint = f.p; return }
-        let dx = Double(f.p.x - lp.x), dy = Double(f.p.y - lp.y)
-        guard hypot(dx, dy) > 1.6 else { return }      // wait for a real step; kills jitter
-        let dir = atan2(dy, dx)
-        if let ld = lastDir {
-            let turn = wrap(dir - ld)
-            if abs(turn) < 1.3 { pendingDrive += turn; lastInput = now }
-        }
-        lastDir = dir
-        lastPoint = f.p
+        if turn != 0 { pendingDrive += turn; lastInput = now }
     }
 
     func step(dt: Double) {
@@ -97,12 +82,5 @@ final class FlywheelToy: Toy {
         ctx.fillPath()
 
         Draw.text(String(format: "%.0f rpm", abs(omega) * 60 / (2 * .pi)), at: CGPoint(x: 14, y: 14), size: 10, align: .left, in: ctx)
-    }
-
-    private func wrap(_ a: Double) -> Double {
-        var a = a
-        while a > .pi { a -= 2 * .pi }
-        while a < -.pi { a += 2 * .pi }
-        return a
     }
 }

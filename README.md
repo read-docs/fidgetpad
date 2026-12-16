@@ -8,19 +8,23 @@ feel notches, pops and textures under your finger.
 
 ## Toys
 
-- **Flywheel**: a notched wheel with momentum. Circle one finger anywhere on
-  the trackpad to spin it. Each notch is a tick. Rest your finger to brake.
-- **Pop sheet**: a sheet of bubbles. Slide onto one to feel its edge, then
-  press hard to pop it. The bubble squishes as you push, and the default
-  needs a Force Touch deep press. You can change the force in Settings.
-- **Grain**: slide a finger to feel ridges, gravel, a waffle grid or fine
-  silk. Click to change the material.
-- **Slider**: a 12-step slider with a click at every step and a thud at each
-  end.
-- **Switches**: a row of toggles. Slide to pick one and click to flip it.
-- **Marble**: hold a finger off-centre to tilt the box and feel the marble
-  knock into walls and pegs.
-- **Haptic lab** (in the menu): every actuation ID on a grid.
+| Toy | How to play it |
+| --- | --- |
+| **Flywheel** | Circle one finger anywhere to spin a notched wheel. Rest the finger to brake. |
+| **Clicker** | A pen clicker. Pressure builds in light ticks, then it snaps down and latches. Press again to release it. |
+| **Pop sheet** | Slide onto a bubble and press hard to pop it (by default a Force Touch deep press). |
+| **Safe dial** | Circle to turn a 40-number dial. Find the hidden combination by feel (right, left, right): the right number clicks differently. |
+| **Rubber band** | Stretch a band between two fingers. It creaks faster as it stretches, snaps when you lift one finger, and breaks if you overdo it. |
+| **Grain** | Slide to feel ridges, gravel, a waffle grid or fine silk. Click to change material. |
+| **Zipper** | Grab the pull and drag. You feel every tooth, and a fast pull purrs. |
+| **Slider** | 12 steps, with a click at each step and a thud at the ends. |
+| **Switches** | Five toggles. Slide to pick one and click to flip it. |
+| **Magnets** | Drag a puck. One magnet tugs it in and snaps it on; the other pushes back like a soft wall. |
+| **Newton's cradle** | Pull an end ball out and let go. Rest a finger on the pad to feel the clacks. |
+| **Joystick** | Touch anywhere and push: an eight-sided gate, a centre detent, and a button on click. |
+| **Marble** | Hold a finger off-centre to tilt the box. |
+| **Zen rake** | Draw grooves in sand, then feel the ones you drew. Deep press to smooth it. |
+| **Haptic lab** | In the menu: every actuation ID on a grid. |
 
 Press **⌃⌥F** (you can change it) or use the menu-bar icon to open the toy.
 While it's open, the cursor is hidden and frozen, so the whole trackpad
@@ -28,7 +32,7 @@ becomes the toy surface.
 
 | Key | Action |
 | --- | --- |
-| ← → or 1–6 | switch toy |
+| ← → or 1–9 | switch toy |
 | Esc | free the cursor (press again to close) |
 | click the toy | lock the cursor again |
 | ⌃⌥F | close |

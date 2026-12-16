@@ -21,6 +21,7 @@ final class MTHaptics: Haptics {
         .bump: [1, 5, 6],
         .pop:  [5, 6, 2],
         .thud: [15, 15, 16],
+        .detent: [2, 2, 2],
     ]
 
     private let bridge: MultitouchBridge
