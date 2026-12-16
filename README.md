@@ -20,7 +20,7 @@ feel notches, pops and textures under your finger.
 | **Slider** | 12 steps, with a click at each step and a thud at the ends. |
 | **Switches** | Five toggles. Slide to pick one and click to flip it. |
 | **Magnets** | Drag a puck. One magnet tugs it in and snaps it on; the other pushes back like a soft wall. |
-| **Newton's cradle** | Pull an end ball out and let go. Rest a finger on the pad to feel the clacks. |
+| **Newton's cradle** | Grab any ball and pull: it brings every ball between it and that end, so you can swing one to four. Rest a finger on the pad to feel the clacks. |
 | **Joystick** | Touch anywhere and push: an eight-sided gate, a centre detent, and a button on click. |
 | **Marble** | Hold a finger off-centre to tilt the box. |
 | **Zen rake** | Draw grooves in sand, then feel the ones you drew. Deep press to smooth it. |
