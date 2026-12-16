@@ -70,6 +70,8 @@ final class CursorLock {
             CGWarpMouseCursorPosition(lockPoint)
             CGAssociateMouseAndMouseCursorPosition(0)
         }
-        if cursorIsVisible?() == true && hideCount < 8 { hide() }
+        // Something showed it again (often the app underneath): hide it again. The
+        // count stays balanced because release() shows it exactly as often.
+        if cursorIsVisible?() == true && hideCount < 500 { hide() }
     }
 }

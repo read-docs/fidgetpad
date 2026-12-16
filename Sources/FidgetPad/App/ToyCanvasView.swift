@@ -10,6 +10,7 @@ final class ToyCanvasView: NSView {
     var locked = false { didSet { fingerDots = []; toy.fingers([]); needsDisplay = true } }
     var onKey: ((NSEvent) -> Bool)?
     var onClickWhileUnlocked: (() -> Bool)?
+    var onClickWhileLocked: (() -> Void)?
 
     static let footer: CGFloat = 34
     private var link: CADisplayLink?
@@ -107,6 +108,8 @@ final class ToyCanvasView: NSView {
         if !locked {
             if p.y < Self.footer { window?.performDrag(with: e); return }
             if onClickWhileUnlocked?() == true { return }
+        } else {
+            onClickWhileLocked?()
         }
         toy.press(max(0.06, force(e)))
     }

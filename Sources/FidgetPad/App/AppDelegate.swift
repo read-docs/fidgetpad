@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private let box = ToyBox()
     private lazy var panel = ToyPanel(toy: box.current)
     private var settingsWindow: NSWindow?
+    /// The app that was in front before we took over, so closing can hand focus back.
+    private var previousApp: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -19,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         syncCanvas()
         panel.canvas.onKey = { [weak self] e in self?.handleKey(e) ?? false }
         panel.canvas.onClickWhileUnlocked = { [weak self] in self?.lockIfPossible() ?? false }
+        panel.canvas.onClickWhileLocked = { [weak self] in self?.takeFocus() }
 
         HotKey.shared.onPress = { [weak self] in self?.togglePanel() }
         HotKey.shared.register(Settings.shared.shortcut)
@@ -98,14 +101,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         panel.orderOut(nil)
         panel.canvas.setRunning(false)
         TouchStream.shared.stop()
+        if NSApp.isActive, let app = previousApp { app.activate() }
+        previousApp = nil
     }
 
     /// Hides and freezes the cursor over the panel so the trackpad drives the toy.
     /// Returns false when locking is off or raw touches are unavailable.
     private func lockIfPossible() -> Bool {
         guard Settings.shared.lockCursor, TouchStream.shared.isAvailable, !CursorLock.shared.engaged else { return false }
-        // A non-activating panel can be key (and get Esc / arrows) without pulling
-        // fidgetpad to the front, so the app you were in stays active underneath.
+        // Become the active app while playing. Otherwise the app underneath still
+        // reacts to clicks (text-selection cursor, cursor resets) even though the
+        // click lands on our panel.
+        takeFocus()
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(panel.canvas)
         let f = panel.frame
@@ -115,6 +122,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func windowDidResignKey(_ note: Notification) { unlock() }
+
+    private func takeFocus() {
+        guard !NSApp.isActive else { return }
+        let front = NSWorkspace.shared.frontmostApplication
+        if front?.processIdentifier != ProcessInfo.processInfo.processIdentifier { previousApp = front }
+        // The forceful variant is deprecated, but the cooperative one is refused when
+        // we're summoned by a hotkey. A click on the panel retries (see canvas).
+        NSApp.activate(ignoringOtherApps: true)
+    }
 
     private func unlock() {
         CursorLock.shared.release()
