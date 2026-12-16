@@ -77,6 +77,10 @@ struct Theme {
     let dark: Bool
     let accent: CGColor
 
+    static var systemIsDark: Bool {
+        NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    }
+
     static func named(_ choice: ThemeChoice, systemDark: Bool) -> Theme {
         switch choice {
         case .system: return named(systemDark ? .graphite : .paper, systemDark: systemDark)
@@ -110,6 +114,12 @@ enum Palette {
         ink = CGColor(gray: g, alpha: theme.dark ? 0.9 : 0.85)
         dim = CGColor(gray: g, alpha: theme.dark ? 0.4 : 0.5)
         accent = custom ?? theme.accent
+    }
+
+    /// Applies the theme and accent the user picked.
+    static func applySettings() {
+        let s = Settings.shared
+        apply(Theme.named(s.theme, systemDark: Theme.systemIsDark), accent: CGColor.fromHex(s.accentHex))
     }
 
     static func with(_ c: CGColor, alpha: CGFloat) -> CGColor { c.copy(alpha: alpha) ?? c }

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private let box = ToyBox()
     private lazy var panel = ToyPanel(toy: box.current)
     private var settingsWindow: NSWindow?
+    private var settingsTabs: SettingsTabs?
     /// The app that was in front before we took over, so closing can hand focus back.
     private var previousApp: NSRunningApplication?
     private var settingsChange: AnyCancellable?
@@ -49,7 +50,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             if i + 1 < args.count { box.select(args[i + 1]) }
             showPanel()
         }
-        if args.contains("--settings") { openSettings() }
+        if let i = args.firstIndex(of: "--settings") {
+            openSettings()
+            if i + 1 < args.count, let tab = Int(args[i + 1]) { settingsTabs?.selectedTabViewItemIndex = tab }
+        }
     }
 
     func applicationWillTerminate(_ note: Notification) { CursorLock.shared.release() }
@@ -62,9 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func applyTheme() {
-        let s = Settings.shared
-        let systemDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        Palette.apply(Theme.named(s.theme, systemDark: systemDark), accent: CGColor.fromHex(s.accentHex))
+        Palette.applySettings()
         panel.canvas.needsDisplay = true
     }
 
@@ -217,11 +219,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func openSettings() {
         closePanel()
         if settingsWindow == nil {
-            let catalog = box.all.map { ToyInfo(id: $0.id, title: $0.title) }
-            let view = SettingsView(model: SettingsViewModel(toys: catalog) { HotKey.shared.register($0) })
-            let w = NSWindow(contentViewController: NSHostingController(rootView: view))
-            w.title = "fidgetpad Settings"
+            // Thumbnails get their own toy instances, so drawing them never disturbs a live toy.
+            let model = SettingsViewModel(toys: ToyBox.makeToys()) { HotKey.shared.register($0) }
+            let tabs = SettingsTabs(model: model)
+            settingsTabs = tabs
+            let w = NSWindow(contentViewController: tabs)
+            w.title = "General"
             w.styleMask = [.titled, .closable]
+            w.toolbarStyle = .preference
             w.isReleasedWhenClosed = false
             settingsWindow = w
         }

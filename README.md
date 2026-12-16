@@ -91,10 +91,10 @@ From the menu-bar icon, choose **Settings…** (⌘,). There are four tabs:
 - **Appearance**: a theme (Match system, Graphite, Midnight, Paper, Sand) and an
   accent colour. Pick a preset swatch or any colour you like, or keep the
   theme's own.
-- **Toys**: reorder toys and hide the ones you don't play. Hidden toys are
-  skipped by ← → and 1–9. Also the pop sheet's pop force.
-- **Haptics & Sound**: overall haptic strength, a per-toy strength for each
-  toy, and sound on/off and volume. Sounds are synthesized, with no bundled
+- **Toys**: a grid of every toy. Click one to hide or show it, drag to reorder.
+  Hidden toys are skipped by ← → and 1–9.
+- **Haptics & Sound**: overall haptic strength, the pop sheet's pop force, a
+  strength for each toy, and sound on/off and volume. Sounds are synthesized, with no bundled
   audio.
 
 ## Releasing

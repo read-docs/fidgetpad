@@ -3,11 +3,13 @@ import AppKit
 /// The list of toys and which one is showing.
 final class ToyBox {
     /// Every toy, in the built-in order.
-    let all: [Toy] = [
-        FlywheelToy(), ClickerToy(), PopSheetToy(), CombinationDialToy(), RubberBandToy(),
-        GrainToy(), ZipperToy(), SliderToy(), SwitchesToy(), MagnetsToy(),
-        NewtonsCradleToy(), JoystickToy(), MarbleToy(), ZenRakeToy(),
-    ]
+    let all = ToyBox.makeToys()
+
+    static func makeToys() -> [Toy] {
+        [FlywheelToy(), ClickerToy(), PopSheetToy(), CombinationDialToy(), RubberBandToy(),
+         GrainToy(), ZipperToy(), SliderToy(), SwitchesToy(), MagnetsToy(),
+         NewtonsCradleToy(), JoystickToy(), MarbleToy(), ZenRakeToy()]
+    }
     let lab = HapticLabToy()
     /// The toys the user keeps, in their order (Settings → Toys). Never empty.
     private(set) var toys: [Toy] = []
