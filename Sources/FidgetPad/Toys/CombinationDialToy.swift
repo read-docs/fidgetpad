@@ -76,7 +76,8 @@ final class CombinationDialToy: Toy {
             Feedback.shared.fire(.thud, weight: 1)
             return
         }
-        Feedback.shared.fire(isRight ? .detent : .tick, weight: isRight ? 1 : 0.5)
+        // Ordinary numbers are deliberately light so the right one stands out.
+        Feedback.shared.fire(isRight ? .detent : .tick, weight: isRight ? 1 : 0.3)
     }
 
     private func wrapped(_ n: Int) -> Int { ((n % numbers) + numbers) % numbers }

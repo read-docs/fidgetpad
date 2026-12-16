@@ -21,7 +21,7 @@ final class MTHaptics: Haptics {
         .bump: [1, 5, 6],
         .pop:  [5, 6, 2],
         .thud: [15, 15, 16],
-        .detent: [2, 2, 2],
+        .detent: [6, 6, 6],   // plus a follow-up thud, see play()
     ]
 
     private let bridge: MultitouchBridge
@@ -54,6 +54,11 @@ final class MTHaptics: Haptics {
         guard intensity > 0.02, let ladder = Self.ladders[event], !ladder.isEmpty else { return }
         let i = min(ladder.count - 1, Int(intensity * Float(ladder.count)))
         actuate(id: ladder[i])
+        if event == .detent {
+            // A detent has to stand out from ticks: strong tap, then a strong thud
+            // right behind it, so it lands as one heavy double knock.
+            queue.asyncAfter(deadline: .now() + 0.035) { [self] in actuate(id: 16, throttle: false) }
+        }
     }
 
     /// Fires one raw waveform. Used by the toys (via `play`) and by the Haptic lab.
