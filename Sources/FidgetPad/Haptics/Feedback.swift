@@ -8,11 +8,12 @@ final class Feedback {
     private let settings = Settings.shared
 
     /// `weight` is how hard this particular event is (0…1), before user scaling.
-    func fire(_ event: HapticEvent, weight: Float = 1, sound: Bool = true) {
+    /// `soundAs` plays a different event's sound with this haptic.
+    func fire(_ event: HapticEvent, weight: Float = 1, sound: Bool = true, soundAs: HapticEvent? = nil) {
         let w = max(0, min(1, weight))
         haptics.play(event, intensity: w * Float(settings.hapticStrength))
         if sound && settings.soundEnabled {
-            SoundEngine.shared.play(event, volume: w * Float(settings.soundVolume))
+            SoundEngine.shared.play(soundAs ?? event, volume: w * Float(settings.soundVolume))
         }
     }
 }
