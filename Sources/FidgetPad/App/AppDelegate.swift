@@ -1,12 +1,11 @@
 import AppKit
 import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem!
     private let box = ToyBox()
     private lazy var panel = ToyPanel(toy: box.current)
     private var settingsWindow: NSWindow?
-    private var previousApp: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -25,10 +24,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         HotKey.shared.register(Settings.shared.shortcut)
         TouchStream.shared.onFrame = { [weak self] touches in self?.panel.canvas.deliver(touches) }
 
-        // Switching to another app (⌘-Tab, Mission Control…) always gives the cursor back.
-        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.unlock()
-        }
+        // Switching to another app (⌘-Tab, Mission Control…) takes the panel's key
+        // status away; that always gives the cursor back.
+        panel.delegate = self
         _ = Feedback.shared   // open the actuator up front
 
         // `--show [toy-id]` opens the panel at launch (handy during development).
@@ -100,19 +98,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.orderOut(nil)
         panel.canvas.setRunning(false)
         TouchStream.shared.stop()
-        if let app = previousApp, NSApp.isActive { app.activate() }
-        previousApp = nil
     }
 
     /// Hides and freezes the cursor over the panel so the trackpad drives the toy.
     /// Returns false when locking is off or raw touches are unavailable.
     private func lockIfPossible() -> Bool {
         guard Settings.shared.lockCursor, TouchStream.shared.isAvailable, !CursorLock.shared.engaged else { return false }
-        if !NSApp.isActive {
-            let front = NSWorkspace.shared.frontmostApplication
-            if front?.processIdentifier != ProcessInfo.processInfo.processIdentifier { previousApp = front }
-            NSApp.activate()
-        }
+        // A non-activating panel can be key (and get Esc / arrows) without pulling
+        // fidgetpad to the front, so the app you were in stays active underneath.
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(panel.canvas)
         let f = panel.frame
@@ -120,6 +113,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.canvas.locked = true
         return true
     }
+
+    func windowDidResignKey(_ note: Notification) { unlock() }
 
     private func unlock() {
         CursorLock.shared.release()
