@@ -95,3 +95,16 @@ for haptics, cursor events for input) when a symbol is missing.
 No paid Developer ID, so no notarization. Release builds are ad-hoc signed; users
 remove the quarantine flag with `xattr -dr com.apple.quarantine FidgetPad.app`, or
 build from source.
+
+## Revision 2: cursor lock, flat look, more widgets
+
+- While the panel is open, the app activates and the cursor is hidden and frozen
+  over the panel (`CGAssociateMouseAndMouseCursorPosition(0)`). Raw touches map 1:1
+  from the trackpad onto the toy. Esc, ⌘-Tab or closing frees the cursor. Clicks
+  still land on the panel, and their Force Touch stage and pressure become
+  "press force".
+- Every toy lives in a fixed 420×250 virtual space, the trackpad's aspect ratio.
+- Look: flat shapes, one surface tone, one accent colour, no title bar.
+  Toys are switched with the keyboard or the menu.
+- New toys: Slider, Switches, Marble. Pop sheet pops at a configurable force,
+  by default a deep press.

@@ -9,19 +9,32 @@ feel notches, pops and textures under your finger.
 ## Toys
 
 - **Flywheel**: a notched wheel with momentum. Circle one finger anywhere on
-  the trackpad to spin it. Each notch that passes the pawl is a tick, so a slow
-  turn feels like a ratchet and a fast spin turns into a purr. Rest your finger
-  to brake.
-- **Pop sheet**: a sheet of bubbles. Glide over a bubble to feel its edge, then
-  click to pop it, or hold the click and sweep. An empty sheet refills.
-- **Grain**: a texture plate the size of your trackpad. Slide a finger to feel
-  ridges, gravel, a waffle grid, or fine silk.
-- **Haptic lab** (in the menu): every actuation ID on a grid. Glide over a cell
-  to feel it.
+  the trackpad to spin it. Each notch is a tick. Rest your finger to brake.
+- **Pop sheet**: a sheet of bubbles. Slide onto one to feel its edge, then
+  press hard to pop it. The bubble squishes as you push, and the default
+  needs a Force Touch deep press. You can change the force in Settings.
+- **Grain**: slide a finger to feel ridges, gravel, a waffle grid or fine
+  silk. Click to change the material.
+- **Slider**: a 12-step slider with a click at every step and a thud at each
+  end.
+- **Switches**: a row of toggles. Slide to pick one and click to flip it.
+- **Marble**: hold a finger off-centre to tilt the box and feel the marble
+  knock into walls and pegs.
+- **Haptic lab** (in the menu): every actuation ID on a grid.
 
-Press **⌃⌥F** (you can change this) or use the menu-bar icon to show or hide
-the toy. The panel floats above other windows without taking focus from the
-app you're working in.
+Press **⌃⌥F** (you can change it) or use the menu-bar icon to open the toy.
+While it's open, the cursor is hidden and frozen, so the whole trackpad
+becomes the toy surface.
+
+| Key | Action |
+| --- | --- |
+| ← → or 1–6 | switch toy |
+| Esc | free the cursor (press again to close) |
+| click the toy | lock the cursor again |
+| ⌃⌥F | close |
+
+Switching apps with ⌘-Tab also frees the cursor. To turn the cursor lock off
+completely, use Settings.
 
 ## Requirements
 
@@ -66,6 +79,8 @@ cd fidgetpad
 From the menu-bar icon, choose **Settings…**:
 
 - haptic strength (off to strong)
+- pop force (from a plain click to a deep Force Touch press)
+- whether to hide and lock the cursor while playing
 - sounds on or off, and volume (sounds are synthesized, with no bundled audio)
 - launch at login
 - toggle shortcut

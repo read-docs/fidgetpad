@@ -1,64 +1,83 @@
 import AppKit
 
-/// A toy draws itself with Core Graphics and reacts to trackpad touches and the cursor.
-/// All coordinates are in view points, origin bottom-left (AppKit default).
+/// A finger on the toy surface. `p` is in the toy's virtual space (see `ToySpace`).
+struct Finger {
+    var id: Int32
+    var p: CGPoint
+}
+
+/// Every toy is laid out in a fixed virtual space with the trackpad's aspect ratio,
+/// so a finger at a spot on the trackpad lands on the same spot of the toy.
+enum ToySpace {
+    static let width: CGFloat = 420
+    static let height: CGFloat = 250
+    static var center: CGPoint { CGPoint(x: width / 2, y: height / 2) }
+    static var bounds: CGRect { CGRect(x: 0, y: 0, width: width, height: height) }
+}
+
+/// A toy draws itself and reacts to fingers on the trackpad and to how hard you press.
 protocol Toy: AnyObject {
     var id: String { get }
     var title: String { get }
-    var symbol: String { get }
     var hint: String { get }
 
-    /// Advance physics. `size` is the canvas size.
-    func step(dt: Double, size: CGSize)
-    func draw(_ ctx: CGContext, size: CGSize)
-
-    /// Raw trackpad contacts (only delivered while the panel is visible).
-    func touches(_ touches: [Touch], size: CGSize)
-
-    func mouseDown(_ p: CGPoint, size: CGSize)
-    func mouseDragged(_ p: CGPoint, size: CGSize)
-    func mouseUp(_ p: CGPoint, size: CGSize)
-    func mouseMoved(_ p: CGPoint?, size: CGSize)
-
-    func didAppear()
+    func step(dt: Double)
+    /// Draw in `ToySpace` coordinates (origin bottom-left).
+    func draw(_ ctx: CGContext)
+    /// Fingers currently touching, every frame. Empty when none.
+    func fingers(_ fingers: [Finger])
+    /// Click force: 0 released, 0…1 during a normal click, 1…2 into a Force Touch deep press.
+    func press(_ force: Double)
 }
 
 extension Toy {
-    func touches(_ touches: [Touch], size: CGSize) {}
-    func mouseDown(_ p: CGPoint, size: CGSize) {}
-    func mouseDragged(_ p: CGPoint, size: CGSize) {}
-    func mouseUp(_ p: CGPoint, size: CGSize) {}
-    func mouseMoved(_ p: CGPoint?, size: CGSize) {}
-    func didAppear() {}
+    func press(_ force: Double) {}
 }
 
-/// Shared look. Original palette: ink on a warm dark plate, with a mint/coral accent pair.
+/// Deliberately small palette: one surface, one line colour, one accent.
 enum Palette {
-    static let plate = CGColor(red: 0.13, green: 0.12, blue: 0.15, alpha: 1)
-    static let plateHi = CGColor(red: 0.20, green: 0.19, blue: 0.23, alpha: 1)
-    static let ink = CGColor(red: 0.93, green: 0.91, blue: 0.88, alpha: 1)
-    static let dim = CGColor(red: 0.93, green: 0.91, blue: 0.88, alpha: 0.35)
-    static let mint = CGColor(red: 0.42, green: 0.90, blue: 0.74, alpha: 1)
-    static let coral = CGColor(red: 1.00, green: 0.47, blue: 0.40, alpha: 1)
-    static let butter = CGColor(red: 1.00, green: 0.83, blue: 0.42, alpha: 1)
+    static let background = CGColor(red: 0.09, green: 0.09, blue: 0.10, alpha: 1)
+    static let surface = CGColor(gray: 1, alpha: 0.07)
+    static let line = CGColor(gray: 1, alpha: 0.16)
+    static let ink = CGColor(gray: 1, alpha: 0.9)
+    static let dim = CGColor(gray: 1, alpha: 0.4)
+    static let accent = CGColor(red: 0.45, green: 0.88, blue: 0.72, alpha: 1)
 
     static func with(_ c: CGColor, alpha: CGFloat) -> CGColor { c.copy(alpha: alpha) ?? c }
 }
 
-/// Small helpers for drawing text in a CGContext.
-enum TextDraw {
-    static func draw(_ s: String, at p: CGPoint, size: CGFloat, color: CGColor,
-                     weight: NSFont.Weight = .medium, align: NSTextAlignment = .center,
-                     in ctx: CGContext) {
+enum Draw {
+    static func text(_ s: String, at p: CGPoint, size: CGFloat, color: CGColor = Palette.dim,
+                     weight: NSFont.Weight = .medium, align: NSTextAlignment = .center, in ctx: CGContext) {
         let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor(cgColor: color) ?? .white]
-        let str = NSAttributedString(string: s, attributes: attrs)
+        let str = NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: NSColor(cgColor: color) ?? .white])
         let w = str.size().width
         var x = p.x
         if align == .center { x -= w / 2 } else if align == .right { x -= w }
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-        str.draw(at: CGPoint(x: x, y: p.y - size * 0.4))
+        str.draw(at: CGPoint(x: x, y: p.y - size * 0.45))
         NSGraphicsContext.restoreGraphicsState()
     }
+
+    static func circle(_ ctx: CGContext, _ c: CGPoint, _ r: CGFloat, fill: CGColor) {
+        ctx.setFillColor(fill)
+        ctx.fillEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+    }
+
+    static func ring(_ ctx: CGContext, _ c: CGPoint, _ r: CGFloat, color: CGColor, width: CGFloat = 1.5) {
+        ctx.setStrokeColor(color)
+        ctx.setLineWidth(width)
+        ctx.strokeEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+    }
+
+    static func roundRect(_ ctx: CGContext, _ r: CGRect, radius: CGFloat, fill: CGColor) {
+        ctx.addPath(CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil))
+        ctx.setFillColor(fill)
+        ctx.fillPath()
+    }
+}
+
+extension CGPoint {
+    func distance(to o: CGPoint) -> CGFloat { hypot(x - o.x, y - o.y) }
 }

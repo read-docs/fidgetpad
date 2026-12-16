@@ -68,6 +68,14 @@ struct SettingsView: View {
                         .help("Click with the trackpad: haptics only play while a finger touches it.")
                 }
             }
+            Section("Toys") {
+                Slider(value: $settings.popForce, in: 0.15...1.6) {
+                    Text("Pop force")
+                } minimumValueLabel: { Text("Click") } maximumValueLabel: { Text("Deep") }
+                Toggle("Hide and lock the cursor while playing", isOn: $settings.lockCursor)
+                Text("Press Esc to free the cursor and click the toy to lock it again.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Sound") {
                 Toggle("Play sounds", isOn: $settings.soundEnabled)
                 Slider(value: $settings.soundVolume, in: 0...1) { Text("Volume") }

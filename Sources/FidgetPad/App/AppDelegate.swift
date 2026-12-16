@@ -1,13 +1,12 @@
 import AppKit
-import Combine
 import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private let box = ToyBox()
-    private lazy var panel = ToyPanel(box: box)
+    private lazy var panel = ToyPanel(toy: box.current)
     private var settingsWindow: NSWindow?
-    private var bag = Set<AnyCancellable>()
+    private var previousApp: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -17,12 +16,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menu.delegate = self
         statusItem.menu = menu
 
-        panel.delegate = self
+        box.onChange = { [weak self] in self?.syncCanvas() }
+        syncCanvas()
+        panel.canvas.onKey = { [weak self] e in self?.handleKey(e) ?? false }
+        panel.canvas.onClickWhileUnlocked = { [weak self] in self?.lockIfPossible() ?? false }
+
         HotKey.shared.onPress = { [weak self] in self?.togglePanel() }
         HotKey.shared.register(Settings.shared.shortcut)
+        TouchStream.shared.onFrame = { [weak self] touches in self?.panel.canvas.deliver(touches) }
 
-        TouchStream.shared.onFrame = { [weak self] touches in
-            self?.panel.canvas.deliver(touches)
+        // Switching to another app (⌘-Tab, Mission Control…) always gives the cursor back.
+        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.unlock()
         }
         _ = Feedback.shared   // open the actuator up front
 
@@ -32,6 +37,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             if i + 1 < args.count { box.select(args[i + 1]) }
             showPanel()
         }
+    }
+
+    func applicationWillTerminate(_ note: Notification) { CursorLock.shared.release() }
+
+    private func syncCanvas() {
+        panel.canvas.toy = box.current
+        panel.canvas.pager = (box.toys.count, box.index)
     }
 
     // MARK: Menu
@@ -45,25 +57,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         sc.isEnabled = false
         menu.addItem(sc)
         menu.addItem(.separator())
-
-        for toy in box.toys {
+        for toy in box.toys + [box.lab] {
+            if toy === box.lab { menu.addItem(.separator()) }
             let item = NSMenuItem(title: toy.title, action: #selector(pickToy(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = toy.id
-            item.image = NSImage(systemSymbolName: toy.symbol, accessibilityDescription: nil)
-            item.state = box.current.id == toy.id ? .on : .off
+            item.state = box.current === toy ? .on : .off
             menu.addItem(item)
         }
         menu.addItem(.separator())
-
-        let lab = NSMenuItem(title: "Haptic Lab", action: #selector(pickToy(_:)), keyEquivalent: "")
-        lab.target = self
-        lab.representedObject = box.lab.id
-        menu.addItem(lab)
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
-        menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit fidgetpad", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
@@ -76,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     // MARK: Panel
 
     @objc func togglePanel() {
-        panel.isVisible ? panel.close() : showPanel()
+        panel.isVisible ? closePanel() : showPanel()
     }
 
     private func showPanel() {
@@ -86,6 +91,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         panel.canvas.setRunning(true)
         TouchStream.shared.start()
+        _ = lockIfPossible()
+    }
+
+    private func closePanel() {
+        unlock()
+        panel.saveFrame(usingName: "ToyPanel")
+        panel.orderOut(nil)
+        panel.canvas.setRunning(false)
+        TouchStream.shared.stop()
+        if let app = previousApp, NSApp.isActive { app.activate() }
+        previousApp = nil
+    }
+
+    /// Hides and freezes the cursor over the panel so the trackpad drives the toy.
+    /// Returns false when locking is off or raw touches are unavailable.
+    private func lockIfPossible() -> Bool {
+        guard Settings.shared.lockCursor, TouchStream.shared.isAvailable, !CursorLock.shared.engaged else { return false }
+        if !NSApp.isActive {
+            let front = NSWorkspace.shared.frontmostApplication
+            if front?.processIdentifier != ProcessInfo.processInfo.processIdentifier { previousApp = front }
+            NSApp.activate()
+        }
+        panel.makeKeyAndOrderFront(nil)
+        panel.makeFirstResponder(panel.canvas)
+        let f = panel.frame
+        CursorLock.shared.engage(at: CGPoint(x: f.midX, y: f.midY + ToyCanvasView.footer / 2))
+        panel.canvas.locked = true
+        return true
+    }
+
+    private func unlock() {
+        CursorLock.shared.release()
+        panel.canvas.locked = false
+    }
+
+    private func handleKey(_ e: NSEvent) -> Bool {
+        switch Int(e.keyCode) {
+        case 53:                                   // esc
+            if CursorLock.shared.engaged { unlock() } else { closePanel() }
+        case 123: box.step(-1)                     // ←
+        case 124: box.step(1)                      // →
+        default:
+            guard let c = e.charactersIgnoringModifiers, let n = Int(c), n >= 1, n <= box.toys.count else { return false }
+            box.select(box.toys[n - 1].id)
+        }
+        return true
     }
 
     private func placeNearPointer() {
@@ -93,22 +144,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         guard let vf = screen?.visibleFrame else { return }
         var f = panel.frame
-        f.origin = CGPoint(x: mouse.x - f.width / 2, y: mouse.y - f.height - 20)
-        f.origin.x = min(max(f.origin.x, vf.minX + 8), vf.maxX - f.width - 8)
-        f.origin.y = min(max(f.origin.y, vf.minY + 8), vf.maxY - f.height - 8)
+        f.origin = CGPoint(x: vf.midX - f.width / 2, y: vf.midY - f.height / 2)
         panel.setFrame(f, display: false)
-    }
-
-    func windowWillClose(_ note: Notification) {
-        guard (note.object as? NSWindow) === panel else { return }
-        panel.saveFrame(usingName: "ToyPanel")
-        panel.canvas.setRunning(false)
-        TouchStream.shared.stop()
     }
 
     // MARK: Settings
 
     @objc private func openSettings() {
+        closePanel()
         if settingsWindow == nil {
             let view = SettingsView(model: SettingsViewModel { HotKey.shared.register($0) })
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))

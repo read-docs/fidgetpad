@@ -70,9 +70,17 @@ final class Settings: ObservableObject {
         didSet { d.set(try? JSONEncoder().encode(shortcut), forKey: "shortcut") }
     }
     @Published var lastToy: String { didSet { d.set(lastToy, forKey: "lastToy") } }
+    /// Click force needed to pop a bubble: 0…1 is a normal click getting firmer,
+    /// 1 is a Force Touch deep press, above 1 is pushing further into it.
+    @Published var popForce: Double { didSet { d.set(popForce, forKey: "popForce") } }
+    /// Hide and freeze the cursor while the toy is open, so the trackpad belongs to the toy.
+    @Published var lockCursor: Bool { didSet { d.set(lockCursor, forKey: "lockCursor") } }
 
     private init() {
-        d.register(defaults: ["hapticStrength": 0.6, "soundEnabled": true, "soundVolume": 0.5, "lastToy": "flywheel"])
+        d.register(defaults: ["hapticStrength": 0.6, "soundEnabled": true, "soundVolume": 0.5, "lastToy": "flywheel",
+                              "popForce": 1.0, "lockCursor": true])
+        popForce = d.double(forKey: "popForce")
+        lockCursor = d.bool(forKey: "lockCursor")
         hapticStrength = d.double(forKey: "hapticStrength")
         soundEnabled = d.bool(forKey: "soundEnabled")
         soundVolume = d.double(forKey: "soundVolume")
