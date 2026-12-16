@@ -4,11 +4,12 @@
 #
 #   ./build.sh            release build → build/FidgetPad.app
 #   ./build.sh --zip      also writes build/FidgetPad-<version>.zip for a GitHub release
+#   ./build.sh --dmg      also writes build/FidgetPad-<version>.dmg (drag-to-Applications installer)
 #   ./build.sh --run      build, then (re)launch the app
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.2.0}"
 BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 APP="build/FidgetPad.app"
 
@@ -36,6 +37,17 @@ for arg in "$@"; do
       rm -f "$ZIP"
       ditto -c -k --keepParent "$APP" "$ZIP"
       echo "→ $ZIP"
+      ;;
+    --dmg)
+      DMG="build/FidgetPad-$VERSION.dmg"
+      STAGE="build/dmg"
+      rm -rf "$STAGE" "$DMG"
+      mkdir -p "$STAGE"
+      cp -R "$APP" "$STAGE/"
+      ln -s /Applications "$STAGE/Applications"
+      hdiutil create -volname "FidgetPad" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+      rm -rf "$STAGE"
+      echo "→ $DMG"
       ;;
     --run)
       pkill -x FidgetPad 2>/dev/null || true

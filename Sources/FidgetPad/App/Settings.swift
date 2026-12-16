@@ -57,6 +57,49 @@ struct Shortcut: Equatable, Codable {
     }
 }
 
+/// Colour theme for the toy panel. `system` follows macOS: Graphite when dark, Paper when light.
+enum ThemeChoice: String, CaseIterable, Identifiable {
+    case system, graphite, midnight, paper, sand
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .system: "Match system"
+        case .graphite: "Graphite"
+        case .midnight: "Midnight"
+        case .paper: "Paper"
+        case .sand: "Sand"
+        }
+    }
+}
+
+/// Toy panel size. The panel keeps the trackpad's proportions, so it scales as a whole.
+enum PanelSize: String, CaseIterable, Identifiable {
+    case small, medium, large, huge
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+    var scale: CGFloat {
+        switch self {
+        case .small: 0.8
+        case .medium: 1
+        case .large: 1.3
+        case .huge: 1.7
+        }
+    }
+}
+
+/// Where the toy panel appears when it opens.
+enum PanelPlacement: String, CaseIterable, Identifiable {
+    case remember, center, menuBar
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .remember: "Where I left it"
+        case .center: "Centre of the screen"
+        case .menuBar: "Below the menu-bar icon"
+        }
+    }
+}
+
 /// User preferences, persisted in UserDefaults.
 final class Settings: ObservableObject {
     static let shared = Settings()
@@ -76,9 +119,23 @@ final class Settings: ObservableObject {
     /// Hide and freeze the cursor while the toy is open, so the trackpad belongs to the toy.
     @Published var lockCursor: Bool { didSet { d.set(lockCursor, forKey: "lockCursor") } }
 
+    @Published var theme: ThemeChoice { didSet { d.set(theme.rawValue, forKey: "theme") } }
+    /// Custom accent as "#RRGGBB"; empty means the theme's own accent.
+    @Published var accentHex: String { didSet { d.set(accentHex, forKey: "accentHex") } }
+    @Published var panelSize: PanelSize { didSet { d.set(panelSize.rawValue, forKey: "panelSize") } }
+    @Published var panelPlacement: PanelPlacement { didSet { d.set(panelPlacement.rawValue, forKey: "panelPlacement") } }
+    /// Toy ids in the user's order. Toys missing from it go at the end.
+    @Published var toyOrder: [String] { didSet { d.set(toyOrder, forKey: "toyOrder") } }
+    @Published var hiddenToys: Set<String> { didSet { d.set(Array(hiddenToys), forKey: "hiddenToys") } }
+    /// "last" to reopen the last toy played, or a toy id.
+    @Published var startupToy: String { didSet { d.set(startupToy, forKey: "startupToy") } }
+    /// Per-toy haptic multiplier, 0…2. Missing means 1.
+    @Published var toyHaptics: [String: Double] { didSet { d.set(toyHaptics, forKey: "toyHaptics") } }
+
     private init() {
         d.register(defaults: ["hapticStrength": 0.6, "soundEnabled": true, "soundVolume": 0.5, "lastToy": "flywheel",
-                              "popForce": 1.0, "lockCursor": true])
+                              "popForce": 1.0, "lockCursor": true, "theme": "graphite", "accentHex": "",
+                              "panelSize": "medium", "panelPlacement": "remember", "startupToy": "last"])
         popForce = d.double(forKey: "popForce")
         lockCursor = d.bool(forKey: "lockCursor")
         hapticStrength = d.double(forKey: "hapticStrength")
@@ -90,5 +147,15 @@ final class Settings: ObservableObject {
         } else {
             shortcut = .default
         }
+        theme = ThemeChoice(rawValue: d.string(forKey: "theme") ?? "") ?? .graphite
+        accentHex = d.string(forKey: "accentHex") ?? ""
+        panelSize = PanelSize(rawValue: d.string(forKey: "panelSize") ?? "") ?? .medium
+        panelPlacement = PanelPlacement(rawValue: d.string(forKey: "panelPlacement") ?? "") ?? .remember
+        toyOrder = d.stringArray(forKey: "toyOrder") ?? []
+        hiddenToys = Set(d.stringArray(forKey: "hiddenToys") ?? [])
+        startupToy = d.string(forKey: "startupToy") ?? "last"
+        toyHaptics = (d.dictionary(forKey: "toyHaptics") as? [String: Double]) ?? [:]
     }
+
+    func hapticScale(for toyID: String) -> Double { toyHaptics[toyID] ?? 1 }
 }

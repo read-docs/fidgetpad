@@ -52,8 +52,9 @@ completely, use Settings.
 
 ### Download
 
-1. Download `FidgetPad-x.y.z.zip` from the Releases page and unzip it.
-2. Move `FidgetPad.app` to `/Applications`.
+1. Download `FidgetPad-x.y.z.dmg` from the
+   [Releases page](https://github.com/read-docs/fidgetpad/releases/latest) and open it.
+2. Drag `FidgetPad.app` onto the `Applications` folder. (A `.zip` is there too, if you prefer.)
 3. fidgetpad isn't notarized, because that needs a paid Apple Developer
    account. macOS will therefore say it "can't be opened" or "is damaged".
    Clear the quarantine flag once:
@@ -71,23 +72,39 @@ You need the Swift toolchain. Full Xcode or just the Command Line Tools
 (`xcode-select --install`) both work.
 
 ```sh
-git clone <this repo>
+git clone https://github.com/read-docs/fidgetpad.git
 cd fidgetpad
 ./build.sh          # → build/FidgetPad.app (universal, ad-hoc signed)
 ./build.sh --run    # build and launch
 ./build.sh --zip    # also produce build/FidgetPad-<version>.zip
+./build.sh --dmg    # also produce build/FidgetPad-<version>.dmg
 ```
 
 ## Settings
 
-From the menu-bar icon, choose **Settings…**:
+From the menu-bar icon, choose **Settings…** (⌘,). There are four tabs:
 
-- haptic strength (off to strong)
-- pop force (from a plain click to a deep Force Touch press)
-- whether to hide and lock the cursor while playing
-- sounds on or off, and volume (sounds are synthesized, with no bundled audio)
-- launch at login
-- toggle shortcut
+- **General**: the toggle shortcut, which toy to start with (the last one
+  played or a fixed one), launch at login, window size (Small, Medium, Large,
+  Huge), where the window opens (where you left it, the centre of the screen,
+  or below the menu-bar icon), and the cursor lock.
+- **Appearance**: a theme (Match system, Graphite, Midnight, Paper, Sand) and an
+  accent colour. Pick a preset swatch or any colour you like, or keep the
+  theme's own.
+- **Toys**: reorder toys and hide the ones you don't play. Hidden toys are
+  skipped by ← → and 1–9. Also the pop sheet's pop force.
+- **Haptics & Sound**: overall haptic strength, a per-toy strength for each
+  toy, and sound on/off and volume. Sounds are synthesized, with no bundled
+  audio.
+
+## Releasing
+
+Push a version tag and GitHub Actions builds the universal app and publishes a
+release with the `.dmg` and `.zip` attached:
+
+```sh
+git tag v0.2.0 && git push origin v0.2.0
+```
 
 ## How it works, and the private-API caveat
 

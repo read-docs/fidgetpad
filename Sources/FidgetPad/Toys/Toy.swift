@@ -70,16 +70,66 @@ extension Toy {
     func press(_ force: Double) {}
 }
 
+/// A named look for the toy panel: a background, whether it is dark, and a default accent.
+/// The neutral colours (surface, lines, text) are derived: white on dark, black on light.
+struct Theme {
+    let background: CGColor
+    let dark: Bool
+    let accent: CGColor
+
+    static func named(_ choice: ThemeChoice, systemDark: Bool) -> Theme {
+        switch choice {
+        case .system: return named(systemDark ? .graphite : .paper, systemDark: systemDark)
+        case .graphite: return Theme(background: CGColor(red: 0.09, green: 0.09, blue: 0.10, alpha: 1), dark: true,
+                                     accent: CGColor(red: 0.45, green: 0.88, blue: 0.72, alpha: 1))
+        case .midnight: return Theme(background: CGColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 1), dark: true,
+                                     accent: CGColor(red: 0.55, green: 0.72, blue: 1.0, alpha: 1))
+        case .paper: return Theme(background: CGColor(red: 0.96, green: 0.96, blue: 0.95, alpha: 1), dark: false,
+                                  accent: CGColor(red: 0.08, green: 0.55, blue: 0.45, alpha: 1))
+        case .sand: return Theme(background: CGColor(red: 0.94, green: 0.91, blue: 0.85, alpha: 1), dark: false,
+                                 accent: CGColor(red: 0.82, green: 0.40, blue: 0.18, alpha: 1))
+        }
+    }
+}
+
 /// Deliberately small palette: one surface, one line colour, one accent.
+/// Set from the user's theme by `Palette.apply`; toys read it every frame.
 enum Palette {
-    static let background = CGColor(red: 0.09, green: 0.09, blue: 0.10, alpha: 1)
-    static let surface = CGColor(gray: 1, alpha: 0.07)
-    static let line = CGColor(gray: 1, alpha: 0.16)
-    static let ink = CGColor(gray: 1, alpha: 0.9)
-    static let dim = CGColor(gray: 1, alpha: 0.4)
-    static let accent = CGColor(red: 0.45, green: 0.88, blue: 0.72, alpha: 1)
+    private(set) static var background = CGColor(red: 0.09, green: 0.09, blue: 0.10, alpha: 1)
+    private(set) static var surface = CGColor(gray: 1, alpha: 0.07)
+    private(set) static var line = CGColor(gray: 1, alpha: 0.16)
+    private(set) static var ink = CGColor(gray: 1, alpha: 0.9)
+    private(set) static var dim = CGColor(gray: 1, alpha: 0.4)
+    private(set) static var accent = CGColor(red: 0.45, green: 0.88, blue: 0.72, alpha: 1)
+
+    static func apply(_ theme: Theme, accent custom: CGColor?) {
+        let g: CGFloat = theme.dark ? 1 : 0
+        background = theme.background
+        surface = CGColor(gray: g, alpha: theme.dark ? 0.07 : 0.06)
+        line = CGColor(gray: g, alpha: theme.dark ? 0.16 : 0.18)
+        ink = CGColor(gray: g, alpha: theme.dark ? 0.9 : 0.85)
+        dim = CGColor(gray: g, alpha: theme.dark ? 0.4 : 0.5)
+        accent = custom ?? theme.accent
+    }
 
     static func with(_ c: CGColor, alpha: CGFloat) -> CGColor { c.copy(alpha: alpha) ?? c }
+}
+
+extension CGColor {
+    /// Parses "#RRGGBB"; nil for anything else.
+    static func fromHex(_ hex: String) -> CGColor? {
+        let h = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard h.count == 6, let v = UInt32(h, radix: 16) else { return nil }
+        return CGColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                       blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
+
+    var hexString: String? {
+        guard let c = converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil),
+              let comps = c.components, comps.count >= 3 else { return nil }
+        let v = comps.prefix(3).map { Int((max(0, min(1, $0)) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", v[0], v[1], v[2])
+    }
 }
 
 enum Draw {

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
@@ -8,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private var settingsWindow: NSWindow?
     /// The app that was in front before we took over, so closing can hand focus back.
     private var previousApp: NSRunningApplication?
+    private var settingsChange: AnyCancellable?
+    private var appearanceChange: NSKeyValueObservation?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -19,6 +22,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
         box.onChange = { [weak self] in self?.syncCanvas() }
         syncCanvas()
+        applyTheme()
+        // `objectWillChange` fires before the new value is stored; hop a turn to read it.
+        settingsChange = Settings.shared.objectWillChange
+            .receive(on: RunLoop.main)
+            .sink { [weak self] in self?.settingsChanged() }
+        appearanceChange = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.applyTheme() }
+        }
         panel.canvas.onKey = { [weak self] e in self?.handleKey(e) ?? false }
         panel.canvas.onClickWhileUnlocked = { [weak self] in self?.lockIfPossible() ?? false }
         panel.canvas.onClickWhileLocked = { [weak self] in self?.takeFocus() }
@@ -38,9 +49,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             if i + 1 < args.count { box.select(args[i + 1]) }
             showPanel()
         }
+        if args.contains("--settings") { openSettings() }
     }
 
     func applicationWillTerminate(_ note: Notification) { CursorLock.shared.release() }
+
+    private func settingsChanged() {
+        applyTheme()
+        panel.applySize(Settings.shared.panelSize)
+        box.refresh()
+        Feedback.shared.toyScale = Settings.shared.hapticScale(for: box.current.id)
+    }
+
+    private func applyTheme() {
+        let s = Settings.shared
+        let systemDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        Palette.apply(Theme.named(s.theme, systemDark: systemDark), accent: CGColor.fromHex(s.accentHex))
+        panel.canvas.needsDisplay = true
+    }
 
     private func syncCanvas() {
         panel.canvas.toy = box.current
@@ -87,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     private func showPanel() {
         if !panel.isVisible {
-            if !panel.setFrameUsingName("ToyPanel") { placeNearPointer() }
+            place()
             panel.orderFrontRegardless()
         }
         panel.canvas.setRunning(true)
@@ -150,7 +176,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         return true
     }
 
-    private func placeNearPointer() {
+    /// Positions the panel per Settings → General → Opens at, at the chosen size.
+    private func place() {
+        let s = Settings.shared
+        switch s.panelPlacement {
+        case .remember:
+            if panel.setFrameUsingName("ToyPanel") {
+                panel.applySize(s.panelSize)
+            } else {
+                panel.applySize(s.panelSize)
+                centerOnPointerScreen()
+            }
+        case .center:
+            panel.applySize(s.panelSize)
+            centerOnPointerScreen()
+        case .menuBar:
+            panel.applySize(s.panelSize)
+            guard let icon = statusItem.button?.window?.frame,
+                  let vf = (statusItem.button?.window?.screen ?? NSScreen.main)?.visibleFrame else {
+                centerOnPointerScreen(); return
+            }
+            var f = panel.frame
+            f.origin.x = min(max(icon.midX - f.width / 2, vf.minX + 8), vf.maxX - f.width - 8)
+            f.origin.y = vf.maxY - f.height - 8
+            panel.setFrame(f, display: false)
+        }
+    }
+
+    private func centerOnPointerScreen() {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         guard let vf = screen?.visibleFrame else { return }
@@ -164,7 +217,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func openSettings() {
         closePanel()
         if settingsWindow == nil {
-            let view = SettingsView(model: SettingsViewModel { HotKey.shared.register($0) })
+            let catalog = box.all.map { ToyInfo(id: $0.id, title: $0.title) }
+            let view = SettingsView(model: SettingsViewModel(toys: catalog) { HotKey.shared.register($0) })
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
             w.title = "fidgetpad Settings"
             w.styleMask = [.titled, .closable]

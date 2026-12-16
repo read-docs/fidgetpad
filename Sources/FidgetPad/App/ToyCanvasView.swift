@@ -145,7 +145,9 @@ final class ToyCanvasView: NSView {
             Draw.circle(ctx, CGPoint(x: x0 + CGFloat(i) * dotGap, y: y), 2.5,
                         fill: i == pager.index ? Palette.ink : Palette.with(Palette.ink, alpha: 0.2))
         }
-        let help = locked ? "← →  ·  esc frees cursor" : "click to play  ·  esc closes"
+        let narrow = bounds.width < 480   // the Small size: keep clear of the page dots
+        let help = locked ? (narrow ? "esc frees cursor" : "← →  ·  esc frees cursor")
+                          : (narrow ? "esc closes" : "click to play  ·  esc closes")
         Draw.text(help, at: CGPoint(x: bounds.width - 16, y: y), size: 10, align: .right, in: ctx)
     }
 }
