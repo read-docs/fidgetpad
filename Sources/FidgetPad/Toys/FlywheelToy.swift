@@ -6,7 +6,7 @@ import AppKit
 final class FlywheelToy: Toy {
     let id = "flywheel"
     let title = "Flywheel"
-    let hint = "Circle a finger. Rest it to brake."
+    let hint = "Turn the wheel with one finger and flick it. Hold still to brake."
 
     private let notches = 20
     private var angle: Double = 0
@@ -17,7 +17,7 @@ final class FlywheelToy: Toy {
     private var lastNotch = 0
     private var kick: Double = 0
 
-    private var drive = CircleDrive()
+    private var drive = CircleDrive(center: ToySpace.center)
 
     private var now: Double { CACurrentMediaTime() }
 
@@ -31,8 +31,9 @@ final class FlywheelToy: Toy {
     func step(dt: Double) {
         if grabbed {
             angle += pendingDrive
-            omega += (pendingDrive / max(dt, 1e-3) - omega) * min(1, dt * 18)
-            if now - lastInput > 0.09 { omega *= exp(-dt * 10) }   // resting finger brakes
+            // Track the finger's angular speed, smoothed, so letting go flings it.
+            omega += (pendingDrive / max(dt, 1e-3) - omega) * min(1, dt * 14)
+            if now - lastInput > 0.06 { omega *= exp(-dt * 14) }   // a still finger holds it
         } else {
             angle += omega * dt
             let decel = (0.3 + 0.16 * abs(omega)) * dt

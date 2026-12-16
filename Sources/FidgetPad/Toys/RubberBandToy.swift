@@ -18,24 +18,60 @@ final class RubberBandToy: Toy {
     private var wobbleVel: CGFloat = 0
     private var broken: Double?               // time it broke
     private var vel = CGVector.zero           // flight after a snap
+    private var lastStretchMark: CGFloat = 0  // length at the last stretch tick
+    private var warned = false
 
     func fingers(_ fingers: [Finger]) {
         guard broken == nil else { return }
         if fingers.count >= 2 {
             a = fingers[0].p
             b = fingers[1].p
-            if !held { held = true; Feedback.shared.fire(.bump, weight: 0.35, sound: false) }
-            tension = max(0, a.distance(to: b) - restLength)
-            if a.distance(to: b) > breakLength { snapBroken() }
+            let length = a.distance(to: b)
+            if !held {
+                held = true
+                lastStretchMark = length
+                warned = false
+                Feedback.shared.fire(.bump, weight: 0.5, sound: false)
+            }
+            tension = max(0, length - restLength)
+            stretchFeedback(length)
+            if length > breakLength { snapBroken() }
         } else if held {
             release(towards: fingers.first?.p)
+        }
+    }
+
+    /// Stiffness you can feel: every few points of stretch is a tick, the spacing
+    /// shrinks and the pulses get heavier as tension builds, and there's a warning
+    /// click just before it breaks. Letting it shorten gives softer ticks.
+    private func stretchFeedback(_ length: CGFloat) {
+        let t = min(1, tension / (breakLength - restLength))
+        let spacing = max(3, 16 - 13 * t)
+        let delta = length - lastStretchMark
+        if abs(delta) >= spacing {
+            lastStretchMark = length
+            if delta > 0 {
+                let event: HapticEvent = t > 0.55 ? .bump : .tick
+                Feedback.shared.fire(event, weight: Float(0.5 + 0.5 * t), sound: false)
+            } else {
+                Feedback.shared.fire(.tick, weight: Float(0.3 + 0.3 * t), sound: false)
+            }
+        }
+        if t > 0.85 && !warned {
+            warned = true
+            Feedback.shared.fire(.detent, weight: 1, sound: false)
+        } else if t < 0.75 {
+            warned = false
         }
     }
 
     private func release(towards anchor: CGPoint?) {
         held = false
         let w = Float(min(1, tension / (breakLength - restLength)))
-        if tension > 8 { Feedback.shared.fire(.pop, weight: max(0.35, w)) }
+        if tension > 8 {
+            Feedback.shared.fire(.pop, weight: max(0.5, w))
+            if w > 0.5 { Feedback.shared.fire(.thud, weight: w, sound: false) }
+        }
         // The band flies a little and wobbles; the stretch becomes the wobble.
         wobbleVel = tension * 6
         let mid = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
@@ -65,12 +101,12 @@ final class RubberBandToy: Toy {
             return
         }
         if held {
-            // Creak: the interval shrinks as tension rises.
+            // Holding it stretched: a creak whose interval shrinks as tension rises.
             creakTimer -= Double(dt)
-            if tension > 10 && creakTimer <= 0 {
+            if tension > 20 && creakTimer <= 0 {
                 let t = Double(tension / (breakLength - restLength))
-                Feedback.shared.fire(.tick, weight: Float(0.3 + 0.6 * t), sound: false)
-                creakTimer = 0.32 - 0.27 * t
+                Feedback.shared.fire(t > 0.6 ? .bump : .tick, weight: Float(0.45 + 0.55 * t), sound: false)
+                creakTimer = 0.28 - 0.24 * t
             }
             wobble = 0; wobbleVel = 0
             return
@@ -109,7 +145,7 @@ final class RubberBandToy: Toy {
         let ang = atan2(b.y - a.y, b.x - a.x)
         let ctrl = CGPoint(x: mid.x - sin(ang) * wobble, y: mid.y + cos(ang) * wobble)
         ctx.setLineCap(.round)
-        ctx.setLineWidth(7 - 4.5 * stretch)       // thinner as it stretches
+        ctx.setLineWidth(8 - 5.5 * stretch)       // thinner as it stretches
         ctx.setStrokeColor(Palette.with(Palette.accent, alpha: 0.55 + 0.45 * stretch))
         ctx.move(to: a)
         ctx.addQuadCurve(to: b, control: ctrl)

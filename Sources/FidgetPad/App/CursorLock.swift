@@ -1,21 +1,27 @@
 import AppKit
 
-/// Hides the cursor and freezes it in place, so trackpad movement only drives the toy.
-/// Clicks still arrive at the frozen spot, which is inside the toy panel.
+/// Hides the cursor and pins it in place, so trackpad movement only drives the toy.
+/// Clicks still arrive at the pinned spot, which is inside the toy panel.
 ///
 /// fidgetpad never becomes the active app (the panel takes keys on its own), and macOS
-/// ignores cursor hiding from background apps unless the connection opts in with the
-/// private "SetsCursorInBackground" property. That's looked up at runtime like every
-/// other private symbol; without it we fall back to NSCursor.hide().
+/// is unreliable about cursor state for background apps: it ignores hiding unless the
+/// connection opts in with the private "SetsCursorInBackground" property, and the
+/// mouse/cursor decoupling can be reset by other apps. So besides setting everything
+/// up once, a 120 Hz guard re-pins the cursor and re-hides it if anything undid that.
 final class CursorLock {
     static let shared = CursorLock()
     private(set) var engaged = false
-    private var hiddenWith: HideMethod?
-
-    private enum HideMethod { case background, appKit }
+    private var lockPoint = CGPoint.zero          // Quartz global coordinates (top-left origin)
+    private var hideCount = 0
+    private var guardTimer: Timer?
 
     private typealias DefaultConnection = @convention(c) () -> Int32
     private typealias SetProperty = @convention(c) (Int32, Int32, CFString, CFTypeRef) -> Int32
+    private typealias IsVisible = @convention(c) () -> Bool
+
+    private let cursorIsVisible: IsVisible? = {
+        dlsym(dlopen(nil, RTLD_NOW), "CGCursorIsVisible").map { unsafeBitCast($0, to: IsVisible.self) }
+    }()
 
     private lazy var allowBackgroundHiding: Bool = {
         let h = dlopen(nil, RTLD_NOW)
@@ -30,26 +36,40 @@ final class CursorLock {
         guard !engaged else { return }
         engaged = true
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
-        CGWarpMouseCursorPosition(CGPoint(x: point.x, y: primaryHeight - point.y))
+        lockPoint = CGPoint(x: point.x, y: primaryHeight - point.y)
+        // Warping normally mutes real input for 250 ms; we warp often, so turn that off.
+        CGEventSource(stateID: .combinedSessionState)?.localEventsSuppressionInterval = 0
+        CGWarpMouseCursorPosition(lockPoint)
         CGAssociateMouseAndMouseCursorPosition(0)
-        if allowBackgroundHiding {
-            CGDisplayHideCursor(CGMainDisplayID())
-            hiddenWith = .background
-        } else {
-            NSCursor.hide()
-            hiddenWith = .appKit
-        }
+        hide()
+        let t = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in self?.enforce() }
+        RunLoop.main.add(t, forMode: .common)
+        guardTimer = t
     }
 
     func release() {
         guard engaged else { return }
         engaged = false
+        guardTimer?.invalidate()
+        guardTimer = nil
         CGAssociateMouseAndMouseCursorPosition(1)
-        switch hiddenWith {
-        case .background: CGDisplayShowCursor(CGMainDisplayID())
-        case .appKit: NSCursor.unhide()
-        case nil: break
+        while hideCount > 0 {
+            if allowBackgroundHiding { CGDisplayShowCursor(CGMainDisplayID()) } else { NSCursor.unhide() }
+            hideCount -= 1
         }
-        hiddenWith = nil
+    }
+
+    private func hide() {
+        if allowBackgroundHiding { CGDisplayHideCursor(CGMainDisplayID()) } else { NSCursor.hide() }
+        hideCount += 1
+    }
+
+    private func enforce() {
+        guard engaged else { return }
+        if let loc = CGEvent(source: nil)?.location, hypot(loc.x - lockPoint.x, loc.y - lockPoint.y) > 0.5 {
+            CGWarpMouseCursorPosition(lockPoint)
+            CGAssociateMouseAndMouseCursorPosition(0)
+        }
+        if cursorIsVisible?() == true && hideCount < 8 { hide() }
     }
 }

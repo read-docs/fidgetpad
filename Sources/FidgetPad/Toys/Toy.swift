@@ -8,30 +8,31 @@ struct Finger {
     var size: Float = 0
 }
 
-/// Turns "circling a finger" into rotation: it tracks how much the finger's direction
-/// of travel turns, so any circle, anywhere and any size, drives it. Used by Flywheel
-/// and the Combination dial.
+/// Turns a finger circling a knob into rotation, like grabbing the knob itself: the
+/// turn is the change in the finger's angle around `center`. The trackpad maps 1:1
+/// onto the toy, so "the knob's centre" is the matching spot on the pad. Movement
+/// right at the centre is ignored, where the angle is meaningless.
 struct CircleDrive {
+    var center: CGPoint
+    var deadZone: CGFloat = 16
     private var trackID: Int32?
-    private var lastPoint: CGPoint?
-    private var lastDir: Double?
+    private var lastAngle: Double?
 
-    /// Returns the turn (radians, CCW positive) since the last call, 0 when the finger
-    /// hasn't moved enough, or nil when there isn't exactly one finger down.
+    init(center: CGPoint) { self.center = center }
+
+    /// Turn in radians since the last call (CCW positive), 0 when nothing changed,
+    /// or nil when there isn't exactly one finger down.
     mutating func update(_ fingers: [Finger]) -> Double? {
         guard fingers.count == 1, let f = fingers.first else { reset(); return nil }
-        if trackID != f.id { trackID = f.id; lastPoint = nil; lastDir = nil }
-        guard let lp = lastPoint else { lastPoint = f.p; return 0 }
-        let dx = Double(f.p.x - lp.x), dy = Double(f.p.y - lp.y)
-        guard hypot(dx, dy) > 1.6 else { return 0 }      // wait for a real step; kills jitter
-        let dir = atan2(dy, dx)
-        defer { lastDir = dir; lastPoint = f.p }
-        guard let ld = lastDir else { return 0 }
-        let turn = CircleDrive.wrap(dir - ld)
-        return abs(turn) < 1.3 ? turn : 0                // a sharp reversal is not a circle
+        let dx = Double(f.p.x - center.x), dy = Double(f.p.y - center.y)
+        guard hypot(dx, dy) > Double(deadZone) else { lastAngle = nil; return 0 }
+        let a = atan2(dy, dx)
+        defer { lastAngle = a; trackID = f.id }
+        guard trackID == f.id, let last = lastAngle else { return 0 }
+        return CircleDrive.wrap(a - last)
     }
 
-    mutating func reset() { trackID = nil; lastPoint = nil; lastDir = nil }
+    mutating func reset() { trackID = nil; lastAngle = nil }
 
     static func wrap(_ a: Double) -> Double {
         var a = a
